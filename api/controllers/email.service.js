@@ -1,41 +1,17 @@
-import nodemailer from "nodemailer";
+import { jsPDF } from "jspdf";
+import "jspdf-autotable";
 import schedule from "node-schedule";
+import Defaulter from "../models/defaulter.model.js";
 import LeaveRequest from "../models/leave.model.js";
-import transporter from "../utils/transporter.js";
 import ODRequest from "../models/od.model.js";
 import Staff from "../models/staff.model.js";
-import Batch from "../models/batch.model.js";
-import { jsPDF } from "jspdf";
-import Defaulter from "../models/defaulter.model.js";
-import "jspdf-autotable";
+import transporter from "../utils/transporter.js";
+import resend from "../utils/emailRender.js";
 
-export const changeMailSendTiming = (req, res) => {
-  const { time } = req.body;
-  if (!time) {
-    return res.status(400).json({
-      success: false,
-      message: "Time is required",
-    });
-  }
-
-  try {
-    const [hours, minutes] = time.split(":");
-
-    res.status(200).json({
-      success: true,
-      message: "Time changed successfully",
-    });
-  } catch (err) {
-    res.status(500).json({
-      success: false,
-      message: "An error occurred while processing the time.",
-    });
-  }
-};
 
 export const sendEmail = async (to, subject, htmlContent) => {
   try {
-    const info = await transporter.sendMail({
+    const info = await resend.emails.send({
       from: `"VCET CONNECT" <${process.env.EMAIL}>`,
       to,
       subject,
@@ -69,18 +45,12 @@ export const sendBulkEmail = async (recipients, subject, htmlContent) => {
 
     // Send emails in chunks
     for (const chunk of chunks) {
-      await transporter.sendMail({
+      await resend.emails.send({
         from: `"VCET CONNECT" <${process.env.EMAIL}>`,
         to: process.env.EMAIL, // Send to self (required field)
         bcc: chunk.join(", "), // All recipients in BCC
         subject,
         html: htmlContent,
-        headers: {
-          "Content-Type": "text/html; charset=UTF-8",
-          "X-Priority": "1",
-          "X-MSMail-Priority": "High",
-          Importance: "high",
-        },
       });
     }
   } catch (error) {
@@ -91,7 +61,7 @@ export const sendBulkEmail = async (recipients, subject, htmlContent) => {
 
 const sendEmailWithAttachments = async (to, subject, htmlContent) => {
   try {
-    await transporter.sendMail({
+    await resend.emails.send({
       from: `"VCET Connect" <${process.env.EMAIL}>`,
       to,
       subject,
@@ -974,7 +944,7 @@ const sendHodConsolidatedEmails = async () => {
         emailContent
       );
       // Send email with PDF attachment
-      await transporter.sendMail({
+      await resend.emails.send({
         from: `"VCET Connect" <${process.env.EMAIL}>`,
         to: hod.staff_mail,
         subject: `Department Requests Summary`,

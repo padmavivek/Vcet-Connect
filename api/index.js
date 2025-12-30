@@ -11,7 +11,6 @@ import odRequestRoutes from "./routes/od.route.js";
 import departmentRoutes from "./routes/department.route.js";
 import defaulterRoutes from "./routes/defaulter.route.js";
 import dataRoutes from "./routes/data.route.js";
-import mailRoutes from "./routes/mail.route.js";
 import fetchRoutes from "./routes/fetch.route.js";
 import cgpaRoutes from "./routes/cgpa.route.js";
 import notificationRoutes from "./routes/notification.route.js";
@@ -49,7 +48,6 @@ app.use("/api", departmentRoutes);
 app.use("/api/defaulter", defaulterRoutes);
 app.use("/api/data", dataRoutes);
 app.use("/api/fetch", fetchRoutes);
-app.use("/api/mail", mailRoutes);
 app.use("/api/notification", notificationRoutes);
 app.use("/api/contact", contactRoutes);
 
