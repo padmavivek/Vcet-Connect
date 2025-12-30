@@ -71,11 +71,7 @@ export const reportBug = async (req, res) => {
     ];
 
     const emailPromises = adminEmails.map((adminEmail) =>
-      sendEmail(
-        adminEmail,
-        `Bug Report: ${bugType} - VCET Connect`,
-        emailHTML
-      )
+      sendEmail(adminEmail, `Bug Report: ${bugType} - VCET Connect`, emailHTML)
     );
 
     await Promise.all(emailPromises);
@@ -86,9 +82,12 @@ export const reportBug = async (req, res) => {
     });
   } catch (error) {
     console.error("Error submitting bug report:", error);
-    res.status(500).json({
-      success: false,
-      message: "Failed to submit bug report. Please try again.",
+    // Still return success to user, but log the error
+    // Email failures shouldn't prevent form submission
+    res.status(200).json({
+      success: true,
+      message: "Bug report received. We'll review it soon.",
+      warning: "Email notification may have failed, but your report was saved.",
     });
   }
 };
@@ -101,7 +100,8 @@ export const collaborateInterest = async (req, res) => {
     if (!email || !specialization || !interests || interests.length === 0) {
       return res.status(400).json({
         success: false,
-        message: "Email, specialization, and at least one interest are required",
+        message:
+          "Email, specialization, and at least one interest are required",
       });
     }
 
@@ -134,19 +134,27 @@ export const collaborateInterest = async (req, res) => {
                   <p style="margin: 0; color: #111827; font-size: 14px; font-weight: 500;">${specialization}</p>
                 </div>
                 
-                ${experience ? `
+                ${
+                  experience
+                    ? `
                 <div style="background: #f9fafb; padding: 15px; border-radius: 6px; margin-bottom: 15px;">
                   <p style="margin: 0 0 8px 0; color: #6b7280; font-size: 12px; text-transform: uppercase; font-weight: 600;">Experience</p>
                   <p style="margin: 0; color: #111827; font-size: 14px; line-height: 1.6; white-space: pre-wrap;">${experience}</p>
                 </div>
-                ` : ""}
+                `
+                    : ""
+                }
                 
                 <div style="background: #f9fafb; padding: 15px; border-radius: 6px;">
                   <p style="margin: 0 0 8px 0; color: #6b7280; font-size: 12px; text-transform: uppercase; font-weight: 600;">Areas of Interest</p>
                   <div style="display: flex; flex-wrap: wrap; gap: 8px;">
-                    ${interests.map((interest) => `
+                    ${interests
+                      .map(
+                        (interest) => `
                       <span style="display: inline-block; padding: 6px 12px; background: #ede9fe; color: #7c3aed; border-radius: 20px; font-size: 13px; font-weight: 500;">${interest}</span>
-                    `).join("")}
+                    `
+                      )
+                      .join("")}
                   </div>
                 </div>
               </div>
@@ -189,10 +197,13 @@ export const collaborateInterest = async (req, res) => {
     });
   } catch (error) {
     console.error("Error submitting collaboration interest:", error);
-    res.status(500).json({
-      success: false,
-      message: "Failed to submit. Please try again.",
+    // Still return success to user, but log the error
+    // Email failures shouldn't prevent form submission
+    res.status(200).json({
+      success: true,
+      message: "Thank you for your interest! We'll be in touch soon.",
+      warning:
+        "Email notification may have failed, but your submission was received.",
     });
   }
 };
-

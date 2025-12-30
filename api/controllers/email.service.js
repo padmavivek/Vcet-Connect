@@ -35,7 +35,7 @@ export const changeMailSendTiming = (req, res) => {
 
 export const sendEmail = async (to, subject, htmlContent) => {
   try {
-    await transporter.sendMail({
+    const info = await transporter.sendMail({
       from: `"VCET CONNECT" <${process.env.EMAIL}>`,
       to,
       subject,
@@ -47,8 +47,12 @@ export const sendEmail = async (to, subject, htmlContent) => {
         Importance: "high",
       },
     });
+    console.log("Email sent successfully:", info.messageId);
+    return info;
   } catch (error) {
     console.error("Error sending email:", error);
+    // Re-throw error so calling functions can handle it
+    throw error;
   }
 };
 
@@ -58,7 +62,7 @@ export const sendBulkEmail = async (recipients, subject, htmlContent) => {
     // Split recipients into chunks if too many (some email providers limit BCC)
     const BCC_LIMIT = 500; // Adjust based on your email provider
     const chunks = [];
-    
+
     for (let i = 0; i < recipients.length; i += BCC_LIMIT) {
       chunks.push(recipients.slice(i, i + BCC_LIMIT));
     }
