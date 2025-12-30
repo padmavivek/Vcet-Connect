@@ -16,6 +16,7 @@ import fetchRoutes from "./routes/fetch.route.js";
 import cgpaRoutes from "./routes/cgpa.route.js";
 import notificationRoutes from "./routes/notification.route.js";
 import contactRoutes from "./routes/contact.route.js";
+import healthRoutes from "./routes/health.route.js";
 dotenv.config();
 
 // MongoDB connection setup
@@ -38,6 +39,7 @@ app.use(express.json());
 app.use(cookieParser());
 
 // Routes
+app.use("/api/health", healthRoutes);
 app.use("/api/cgpa", cgpaRoutes);
 app.use("/api/auth", authRoutes);
 app.use("/api/user", userRoutes);
