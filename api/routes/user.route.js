@@ -12,6 +12,10 @@ import {
   getDepartmentStaffOverview,
   deleteStaff,
   updateStaffAssignment,
+  getStudentsBySection,
+  addStudent,
+  updateStudent,
+  deleteStudent,
 } from "../controllers/user.controller.js";
 import { verifyToken } from "../utils/verifyUser.js";
 
@@ -43,5 +47,11 @@ router.delete("/staff/:staffId", verifyToken, deleteStaff);
 
 // Update Staff Assignment Route
 router.put("/staff/:staffId/assignment", verifyToken, updateStaffAssignment);
+
+// Student Management Routes
+router.get("/students/section/:sectionId", getStudentsBySection);
+router.post("/students", addStudent);
+router.put("/students/:studentId", updateStudent);
+router.delete("/students/:studentId", deleteStudent);
 
 export default router;

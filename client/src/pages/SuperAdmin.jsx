@@ -1,27 +1,26 @@
-import { useState, useEffect } from "react";
-import { useFetchDepartments } from "../../hooks/useFetchData";
-import UploadExcel from "../components/systems/excelUpload";
 import {
   Building2,
-  Upload,
-  School,
-  Users,
-  Trash2,
-  PlusCircle,
   ChevronRight,
-  Settings,
-  BookOpen,
   Mail,
-  AlertCircle,
-  Send,
-  UserCheck,
   MessageSquare,
+  PlusCircle,
+  School,
+  Send,
+  Settings,
+  Trash2,
+  Upload,
+  UserCheck,
+  Users
 } from "lucide-react";
-import DashboardSidebar from "../components/layout/DashboardSidebar";
-import DepartmentCourses from "../components/systems/studentacademics/DepartmentCourses";
+import { useEffect, useState } from "react";
 import { toast } from "react-hot-toast";
-import ManageSupportStaffs from "../components/systems/admin/ManageSupportStaffs";
 import { useSelector } from "react-redux";
+import { useFetchDepartments } from "../../hooks/useFetchData";
+import DashboardSidebar from "../components/layout/DashboardSidebar";
+import ManageStudents from "../components/systems/admin/ManageStudents";
+import ManageSupportStaffs from "../components/systems/admin/ManageSupportStaffs";
+import UploadExcel from "../components/systems/excelUpload";
+import DepartmentCourses from "../components/systems/studentacademics/DepartmentCourses";
 
 const SuperAdmin = () => {
   const departments = useFetchDepartments();
@@ -749,6 +748,8 @@ const SuperAdmin = () => {
             </div>
           </>
         );
+      case "manage_students":
+        return <ManageStudents />;
       case "department_courses":
         return <DepartmentCourses />;
       case "upload":
@@ -1120,7 +1121,17 @@ const SuperAdmin = () => {
     {
       id: "overview",
       icon: <Settings size={18} />,
-      label: "Overview",
+      label: "VCET C's Overview",
+    },
+    {
+      id: "manage_students",
+      icon: <Users size={18} />,
+      label: "Manage Students",
+    },
+    {
+      id: "managesupportstaffs",
+      icon: <Users size={18} />,
+      label: "Manage Support Staffs",
     },
     {
       id: "upload",
@@ -1136,11 +1147,6 @@ const SuperAdmin = () => {
       id: "notifications",
       icon: <Mail size={18} />,
       label: "Notifications",
-    },
-    {
-      id: "managesupportstaffs",
-      icon: <Users size={18} />,
-      label: "Manage Support Staffs",
     },
   ];
 

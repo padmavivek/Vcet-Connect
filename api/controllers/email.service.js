@@ -1,13 +1,13 @@
 import { jsPDF } from "jspdf";
 import "jspdf-autotable";
 import schedule from "node-schedule";
+import mongoose from "mongoose";
 import Defaulter from "../models/defaulter.model.js";
 import LeaveRequest from "../models/leave.model.js";
 import ODRequest from "../models/od.model.js";
 import Staff from "../models/staff.model.js";
 import transporter from "../utils/transporter.js";
 import resend from "../utils/emailRender.js";
-
 
 export const sendEmail = async (to, subject, htmlContent) => {
   try {
@@ -23,7 +23,7 @@ export const sendEmail = async (to, subject, htmlContent) => {
         Importance: "high",
       },
     });
-    console.log("Email sent successfully:", info.messageId);
+    console.log("Email sent successfully:", to);
     return info;
   } catch (error) {
     console.error("Error sending email:", error);
@@ -391,137 +391,6 @@ export const notifyOdRequestStatus = async (
   await sendEmail(email, emailSubject, emailContent);
 };
 
-const generateRequestsTable = (requests, isOd, isDefaulter) => {
-  if (!Array.isArray(requests) || requests.length === 0) {
-    return `
-      <div class="no-data">
-        <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <path d="M13 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"></path>
-          <polyline points="13 2 13 9 20 9"></polyline>
-        </svg>
-        <p>No requests found</p>
-      </div>
-    `;
-  }
-
-  const getStatusBadge = (status) => {
-    const statusClass =
-      status.toLowerCase() === "approved"
-        ? "status-approved"
-        : status.toLowerCase() === "pending"
-        ? "status-pending"
-        : "status-rejected";
-
-    return `<span class="status-badge ${statusClass}">${status}</span>`;
-  };
-
-  const headerRow = `
-    <tr>
-      <th>Name</th>
-      <th>Roll No</th>
-      <th>${!isDefaulter ? "Date(s)" : "Entry Date"}</th>
-      <th>${isDefaulter || isOd ? "Type" : "Reason"}</th>
-      <th>${
-        !isDefaulter && isOd
-          ? "Event Details"
-          : !isDefaulter
-          ? "Status"
-          : "Details"
-      }</th>
-      ${isOd ? "<th>Status</th>" : ""}
-    </tr>
-  `;
-
-  const rows = requests
-    .map(
-      (req) => `
-      <tr>
-        <td>${req.name || "-"}</td>
-        <td>${isDefaulter ? req.roll_no : req.rollNo || "-"}</td>
-        <td>
-          ${
-            !isDefaulter
-              ? `<div class="date-cell">
-                <div class="date-main">${new Date(
-                  req.fromDate
-                ).toLocaleDateString()}</div>
-                ${
-                  req.toDate && req.fromDate !== req.toDate
-                    ? `<div class="date-to">to ${new Date(
-                        req.toDate
-                      ).toLocaleDateString()}</div>`
-                    : ""
-                }
-                <div class="days-count">${req.noOfDays || "-"} day${
-                  req.noOfDays > 1 ? "s" : ""
-                }</div>
-               </div>`
-              : `<div class="date-cell">
-                <div class="date-main">${new Date(
-                  req.entryDate
-                ).toLocaleDateString()}</div>
-               </div>`
-          }
-      </td>
-        <td>
-          <div class="type-cell">
-            ${
-              isOd
-                ? `<span class="type-badge od">${req.odType || "-"}</span>`
-                : isDefaulter
-                ? `<span class="type-badge defaulter">${
-                    req.defaulterType || "-"
-                  }</span>`
-                : `<span class="type-badge leave">${req.reason || "-"}</span>`
-            }
-          </div>
-      </td>
-        <td>
-          ${
-            !isDefaulter
-              ? isOd
-                ? req.odType === "External"
-                  ? `<div class="event-details">
-                    <div class="event-name">${req.eventName || "-"}</div>
-                    <div class="college-name">at ${req.collegeName || "-"}</div>
-                   </div>`
-                  : `<div class="reason-text">${req.reason || "-"}</div>`
-                : getStatusBadge(req.status)
-              : req.defaulterType === "Late"
-              ? `<div class="time-in">${req.timeIn}</div>`
-              : req.defaulterType === "Discipline and Dresscode"
-              ? `<div class="observation-text">${req.observation}</div>`
-              : req.defaulterType === "Both"
-              ? `<div class="both-details">
-                      <div class="time-in">Time In: ${req.timeIn}</div>
-                      <div class="observation-text">Observation: ${req.observation}</div>
-                     </div>`
-              : "-"
-          }
-      </td>
-        ${isOd ? `<td>${getStatusBadge(req.status || "Pending")}</td>` : ""}
-    </tr>
-    `
-    )
-    .join("");
-
-  return `
-    <div class="table-container">
-      <div class="table-header">
-        <div class="table-title">
-        ${isOd ? "OD Requests" : isDefaulter ? "Defaulters" : "Leave Requests"}
-      </div>
-      </div>
-      <div class="table-wrapper">
-        <table>
-          ${headerRow}
-          ${rows}
-        </table>
-      </div>
-    </div>
-  `;
-};
-
 const generateConsolidatedPDF = async (leaves, ods, defaulters, deptName) => {
   const doc = new jsPDF();
   const pageWidth = doc.internal.pageSize.getWidth();
@@ -547,7 +416,7 @@ const generateConsolidatedPDF = async (leaves, ods, defaulters, deptName) => {
 
     doc.setFontSize(14);
     doc.text(
-      `Department of Computer Science and Engineering`,
+      `Department of ${deptName || "Computer Science and Engineering"}`,
       pageWidth / 2,
       50,
       { align: "center" }
@@ -703,34 +572,77 @@ const generateConsolidatedPDF = async (leaves, ods, defaulters, deptName) => {
   }
 
   // Add signature section to the last page
-  const finalY = doc.previousAutoTable.finalY + 40;
-  doc.text("For Office Use Only", pageWidth - 60, finalY);
-  doc.line(pageWidth - 80, finalY + 20, pageWidth - 20, finalY + 20);
-  doc.text("HEAD OF THE DEPARTMENT", pageWidth - 70, finalY + 30);
+  // Check if any tables were created, otherwise use default Y position
+  const finalY = doc.previousAutoTable?.finalY
+    ? doc.previousAutoTable.finalY + 40
+    : 70;
+
+  // Ensure we're on the last page
+  const pageCount = doc.internal.getNumberOfPages();
+  doc.setPage(pageCount);
+
+  // Only add signature if there's space on the page
+  if (finalY < pageHeight - 50) {
+    doc.text("For Office Use Only", pageWidth - 60, finalY);
+    doc.line(pageWidth - 80, finalY + 20, pageWidth - 20, finalY + 20);
+    doc.text("HEAD OF THE DEPARTMENT", pageWidth - 70, finalY + 30);
+  } else {
+    // If no space, add to a new page
+    doc.addPage();
+    addHeader();
+    doc.text("For Office Use Only", pageWidth - 60, 70);
+    doc.line(pageWidth - 80, 90, pageWidth - 20, 90);
+    doc.text("HEAD OF THE DEPARTMENT", pageWidth - 70, 100);
+  }
 
   // Add page numbers and footer to all pages
-  const pageCount = doc.internal.getNumberOfPages();
-  for (let i = 1; i <= pageCount; i++) {
+  const totalPageCount = doc.internal.getNumberOfPages();
+  for (let i = 1; i <= totalPageCount; i++) {
     doc.setPage(i);
     doc.setFontSize(10);
-    doc.text(`Page ${i} of ${pageCount}`, pageWidth - 20, pageHeight - 10, {
-      align: "right",
-    });
-    doc.text("Generated by VCET Connect", 20, pageHeight - 10);
+    const pageText = `Page ${i} of ${totalPageCount}`;
+    const footerY = pageHeight - 10;
+
+    // Validate coordinates before calling text
+    if (
+      typeof pageWidth === "number" &&
+      !isNaN(pageWidth) &&
+      typeof footerY === "number" &&
+      !isNaN(footerY) &&
+      typeof pageText === "string"
+    ) {
+      doc.text(pageText, pageWidth - 20, footerY, {
+        align: "right",
+      });
+      doc.text("Generated by VCET Connect", 20, footerY);
+    }
   }
 
   return doc;
 };
 
+// Helper function to wait for MongoDB connection
+const waitForConnection = async (maxWaitTime = 30000) => {
+  const startTime = Date.now();
+  while (mongoose.connection.readyState !== 1) {
+    if (Date.now() - startTime > maxWaitTime) {
+      throw new Error("MongoDB connection timeout - database not available");
+    }
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  }
+};
+
 const sendHodConsolidatedEmails = async () => {
   try {
+    // Wait for MongoDB connection before proceeding
+    await waitForConnection();
+
     // Get current date at midnight for comparison
     const currentDate = new Date();
     currentDate.setHours(0, 0, 0, 0);
 
     // Find all HODs
-    const hods = await Staff.find({ isHod: true }).lean();
-    // Fetch all types of requests with date filter
+    const hods = await Staff.find({ isHod: true }).lean();    // Fetch all types of requests with date filter
     const leaveRequests = await LeaveRequest.find({
       fromDate: {
         $gte: currentDate,
@@ -1153,14 +1065,17 @@ const sendStaffConsolidatedEmails = async () => {
   }
 };
 
-// sendStaffConsolidatedEmails();
-// sendHodConsolidatedEmails();
+sendHodConsolidatedEmails();
 
 export const scheduleEmails = () => {
   schedule.scheduleJob("40 3 * * *", async () => {
     try {
       await sendStaffConsolidatedEmails();
       await sendHodConsolidatedEmails();
+      console.log(
+        "Consolidated email sent for the date :",
+        new Date().toISOString().split("T")[0]
+      );
     } catch (error) {
       console.error("Error in scheduled email sending:", error);
     }

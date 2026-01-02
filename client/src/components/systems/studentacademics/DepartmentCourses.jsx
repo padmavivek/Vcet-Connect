@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import { useFetchDepartments } from "../../../../hooks/useFetchData";
 import ListModel from "./ListModel";
 

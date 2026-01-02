@@ -9,9 +9,9 @@ import {
   Phone,
   IdCard,
   Search,
-  Filter,
 } from "lucide-react";
 import { toast } from "react-hot-toast";
+import { Modal } from "flowbite-react";
 
 const ManageSupportStaffs = () => {
   const departments = useFetchDepartments();
@@ -88,6 +88,11 @@ const ManageSupportStaffs = () => {
     }
   };
 
+  const handleCloseModal = () => {
+    setShowAddForm(false);
+    setAlertMessage("");
+  };
+
   const handleDepartmentSelect = (department) => {
     setSelectedDepartment(department);
     setFilterDepartment(department._id);
@@ -125,7 +130,7 @@ const ManageSupportStaffs = () => {
           staff_phone: "",
           staff_handle_dept: "",
         });
-        setShowAddForm(false);
+        handleCloseModal();
 
         // Refresh the staff list
         if (selectedDepartment) {
@@ -133,12 +138,15 @@ const ManageSupportStaffs = () => {
         } else {
           fetchAllSupportStaff();
         }
+        toast.success("Support staff added successfully");
       } else {
         setAlertMessage(data.message || "Failed to add support staff");
+        toast.error(data.message || "Failed to add support staff");
       }
     } catch (error) {
       console.error("Error adding support staff:", error);
       setAlertMessage("Failed to add support staff");
+      toast.error("Failed to add support staff");
     }
   };
 
@@ -197,33 +205,14 @@ const ManageSupportStaffs = () => {
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm p-6">
-        <div className="flex items-center justify-between">
-          <div>
-            <h1 className="text-2xl font-bold text-gray-800 dark:text-white">
-              Manage Support Staff
-            </h1>
-            <p className="text-gray-600 dark:text-gray-400 mt-1">
-              Add and manage support staff by department
-            </p>
-          </div>
-          <button
-            onClick={() => setShowAddForm(!showAddForm)}
-            className="flex items-center gap-2 bg-blue-500 text-white px-4 py-2 rounded-lg hover:bg-blue-600 transition-colors"
-          >
-            <PlusCircle size={18} />
-            Add Support Staff
-          </button>
-        </div>
-      </div>
-
-      {/* Add Staff Form */}
-      {showAddForm && (
-        <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm p-6">
-          <h2 className="text-xl font-semibold mb-4 dark:text-white">
+      {/* Add Staff Modal */}
+      <Modal show={showAddForm} onClose={handleCloseModal} size="4xl">
+        <Modal.Header>
+          <h3 className="text-xl font-semibold dark:text-white">
             Add New Support Staff
-          </h2>
+          </h3>
+        </Modal.Header>
+        <Modal.Body>
           <form onSubmit={handleAddStaff} className="space-y-4">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
@@ -305,38 +294,49 @@ const ManageSupportStaffs = () => {
               <div
                 className={`p-3 rounded-lg ${
                   alertMessage.includes("successfully")
-                    ? "bg-green-50 text-green-700 border border-green-200"
-                    : "bg-red-50 text-red-700 border border-red-200"
+                    ? "bg-green-50 text-green-700 border border-green-200 dark:bg-green-900/20 dark:text-green-300"
+                    : "bg-red-50 text-red-700 border border-red-200 dark:bg-red-900/20 dark:text-red-300"
                 }`}
               >
                 {alertMessage}
               </div>
             )}
 
-            <div className="flex gap-3">
+            <div className="flex gap-3 justify-end">
+              <button
+                type="button"
+                onClick={handleCloseModal}
+                className="bg-gray-500 text-white px-4 py-2 rounded-lg hover:bg-gray-600 transition-colors"
+              >
+                Cancel
+              </button>
               <button
                 type="submit"
                 className="bg-green-500 text-white px-4 py-2 rounded-lg hover:bg-green-600 transition-colors"
               >
                 Add Staff
               </button>
-              <button
-                type="button"
-                onClick={() => setShowAddForm(false)}
-                className="bg-gray-500 text-white px-4 py-2 rounded-lg hover:bg-gray-600 transition-colors"
-              >
-                Cancel
-              </button>
             </div>
           </form>
-        </div>
-      )}
+        </Modal.Body>
+      </Modal>
 
       {/* Department Selection */}
       <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm p-6">
-        <h2 className="text-xl font-semibold mb-4 dark:text-white">
-          Departments
-        </h2>
+        <div className="flex items-center justify-between">
+          <h2 className="text-xl font-semibold mb-4 dark:text-white">
+            Departments
+          </h2>
+
+          <button
+            onClick={() => setShowAddForm(!showAddForm)}
+            className="flex items-center gap-2 bg-blue-500 text-white px-4 py-2 rounded-lg hover:bg-blue-600 transition-colors"
+          >
+            <PlusCircle size={18} />
+            Add Support Staff
+          </button>
+        </div>
+
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           <div
             onClick={() => setSelectedDepartment(null)}

@@ -207,15 +207,15 @@ export const updateOdRequestStatusByMentorId = async (req, res, next) => {
     await odRequest.computeStatus();
     await odRequest.save();
 
-    await notifyOdRequestStatus(
-      odRequest.email,
-      odRequest.name,
-      status,
-      odRequest.fromDate,
-      odRequest.toDate,
-      mentorcomment,
-      who
-    );
+    // await notifyOdRequestStatus(
+    //   odRequest.email,
+    //   odRequest.name,
+    //   status,
+    //   odRequest.fromDate,
+    //   odRequest.toDate,
+    //   mentorcomment,
+    //   who
+    // );
 
     res.status(200).json({
       success: true,
@@ -273,15 +273,15 @@ export const updateOdRequestStatusByClassInchargeId = async (
     const who = "Class Incharge";
     await odRequest.computeStatus();
     await odRequest.save();
-    await notifyOdRequestStatus(
-      odRequest.email,
-      odRequest.name,
-      status,
-      odRequest.fromDate,
-      odRequest.toDate,
-      classInchargeComment,
-      who
-    );
+    // await notifyOdRequestStatus(
+    //   odRequest.email,
+    //   odRequest.name,
+    //   status,
+    //   odRequest.fromDate,
+    //   odRequest.toDate,
+    //   classInchargeComment,
+    //   who
+    // );
 
     res.status(200).json({
       success: true,
@@ -331,15 +331,15 @@ export const updateOdRequestStatusByHODId = async (req, res, next) => {
     const who = "HOD";
     await odRequest.computeStatus();
     await odRequest.save();
-    await notifyOdRequestStatus(
-      odRequest.email,
-      odRequest.name,
-      status,
-      odRequest.fromDate,
-      odRequest.toDate,
-      hodComment,
-      who
-    );
+    // await notifyOdRequestStatus(
+    //   odRequest.email,
+    //   odRequest.name,
+    //   status,
+    //   odRequest.fromDate,
+    //   odRequest.toDate,
+    //   hodComment,
+    //   who
+    // );
 
     res.status(200).json({
       success: true,

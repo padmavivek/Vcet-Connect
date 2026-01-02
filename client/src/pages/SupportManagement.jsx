@@ -4,6 +4,7 @@ import DashboardSidebar from "../components/layout/DashboardSidebar";
 import HODGenerativeSummary from "../components/systems/HODGenerativeSummary";
 import { useSelector } from "react-redux";
 import DepartmentStaffManagement from "../components/systems/admin/DepartmentStaffManagement";
+import ManageStudents from "../components/systems/admin/ManageStudents";
 
 const SupportManagement = () => {
   const { currentUser } = useSelector((state) => state.user);
@@ -25,6 +26,13 @@ const SupportManagement = () => {
             {currentUser && <HODGenerativeSummary currentUser={currentUser} />}
           </div>
         );
+      
+      case "manage_students":
+        return (
+          <div>
+            <ManageStudents />
+          </div>
+        );
 
       default:
         return null;
@@ -42,7 +50,13 @@ const SupportManagement = () => {
       icon: <Users size={18} />,
       label: "Manage Staffs",
     },
+    {
+      id: "manage_students",
+      icon: <Users size={18} />,
+      label: "Manage Students",
+    },
   ];
+  
 
   return (
     <div className="min-h-screen bg-[#f3f4f6] dark:bg-gray-900">

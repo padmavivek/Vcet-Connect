@@ -582,7 +582,10 @@ export const updateStaffAssignment = async (req, res, next) => {
       // Handle role assignment
       if (role === "Class Incharge") {
         // Check if section already has a class incharge
-        if (section.classIncharge && section.classIncharge.toString() !== staffId) {
+        if (
+          section.classIncharge &&
+          section.classIncharge.toString() !== staffId
+        ) {
           // Remove previous class incharge
           const prevClassIncharge = await Staff.findById(section.classIncharge);
           if (prevClassIncharge) {
@@ -638,6 +641,303 @@ export const updateStaffAssignment = async (req, res, next) => {
     return next(errorHandler(400, "Invalid action. Use 'remove' or 'assign'"));
   } catch (error) {
     console.error("Error updating staff assignment:", error);
+    next(error);
+  }
+};
+
+// Get Students by Section ID
+export const getStudentsBySection = async (req, res, next) => {
+  try {
+    const { sectionId } = req.params;
+
+    if (!sectionId) {
+      return next(errorHandler(400, "Section ID is required"));
+    }
+
+    const students = await Student.find({ sectionId })
+      .populate("departmentId", "dept_name dept_acronym")
+      .populate("batchId", "batch_name")
+      .populate("sectionId", "section_name")
+      .populate("mentorId", "staff_name staff_id")
+      .select("-password")
+      .sort({ roll_no: 1 });
+
+    res.status(200).json({
+      success: true,
+      students,
+    });
+  } catch (error) {
+    console.error("Error fetching students by section:", error);
+    next(error);
+  }
+};
+
+// Add Student Manually
+export const addStudent = async (req, res, next) => {
+  try {
+    const {
+      roll_no,
+      register_no,
+      name,
+      email,
+      phone,
+      parent_phone,
+      departmentId,
+      batchId,
+      sectionId,
+      section_name,
+      mentorId,
+      status = "active",
+    } = req.body;
+
+    // Validate required fields
+    if (
+      !roll_no ||
+      !register_no ||
+      !name ||
+      !email ||
+      !phone ||
+      !departmentId ||
+      !batchId ||
+      !sectionId ||
+      !section_name
+    ) {
+      return next(
+        errorHandler(
+          400,
+          "Roll number, register number, name, email, phone, department, batch, and section are required"
+        )
+      );
+    }
+
+    // Check if roll_no already exists
+    const existingStudentByRoll = await Student.findOne({ roll_no });
+    if (existingStudentByRoll) {
+      return next(errorHandler(400, "Roll number already exists"));
+    }
+
+    // Check if register_no already exists
+    const existingStudentByReg = await Student.findOne({ register_no });
+    if (existingStudentByReg) {
+      return next(errorHandler(400, "Register number already exists"));
+    }
+
+    // Check if email already exists
+    const existingStudentByEmail = await Student.findOne({ email });
+    if (existingStudentByEmail) {
+      return next(errorHandler(400, "Email already exists"));
+    }
+
+    // Verify department, batch, and section exist
+    const department = await Department.findById(departmentId);
+    if (!department) {
+      return next(errorHandler(404, "Department not found"));
+    }
+
+    const batch = await Batch.findById(batchId);
+    if (!batch) {
+      return next(errorHandler(404, "Batch not found"));
+    }
+
+    const section = await Section.findById(sectionId);
+    if (!section) {
+      return next(errorHandler(404, "Section not found"));
+    }
+
+    // Verify mentor if provided
+    if (mentorId) {
+      const mentor = await Staff.findById(mentorId);
+      if (!mentor || !mentor.isMentor) {
+        return next(errorHandler(404, "Mentor not found or invalid"));
+      }
+    }
+
+    // Hash password (default is register_no)
+    const hashedPassword = await bcryptjs.hash(register_no.toString(), 10);
+
+    // Create student record
+    const studentData = {
+      roll_no: roll_no.trim(),
+      register_no: register_no.trim(),
+      password: hashedPassword,
+      name: name.trim(),
+      email: email.trim(),
+      phone: phone.trim(),
+      parent_phone: parent_phone?.trim() || "",
+      departmentId,
+      batchId,
+      sectionId,
+      section_name: section_name.trim(),
+      mentorId: mentorId || null,
+      userType: "Student",
+      status: status || "active",
+    };
+
+    const newStudent = await Student.create(studentData);
+
+    // Return student without password
+    const { password, ...studentResponse } = newStudent._doc;
+
+    res.status(201).json({
+      success: true,
+      message: "Student added successfully",
+      student: studentResponse,
+    });
+  } catch (error) {
+    console.error("Error adding student:", error);
+    if (error.code === 11000) {
+      // Duplicate key error
+      const field = Object.keys(error.keyPattern)[0];
+      return next(errorHandler(400, `${field} already exists`));
+    }
+    next(error);
+  }
+};
+
+// Update Student
+export const updateStudent = async (req, res, next) => {
+  try {
+    const { studentId } = req.params;
+    const {
+      roll_no,
+      register_no,
+      name,
+      email,
+      phone,
+      parent_phone,
+      departmentId,
+      batchId,
+      sectionId,
+      section_name,
+      mentorId,
+      status,
+    } = req.body;
+
+    if (!studentId) {
+      return next(errorHandler(400, "Student ID is required"));
+    }
+
+    const student = await Student.findById(studentId);
+    if (!student) {
+      return next(errorHandler(404, "Student not found"));
+    }
+
+    // Check if roll_no, register_no, or email are being changed and if they already exist
+    if (roll_no && roll_no !== student.roll_no) {
+      const existingRoll = await Student.findOne({ roll_no });
+      if (existingRoll) {
+        return next(errorHandler(400, "Roll number already exists"));
+      }
+    }
+
+    if (register_no && register_no !== student.register_no) {
+      const existingReg = await Student.findOne({ register_no });
+      if (existingReg) {
+        return next(errorHandler(400, "Register number already exists"));
+      }
+    }
+
+    if (email && email !== student.email) {
+      const existingEmail = await Student.findOne({ email });
+      if (existingEmail) {
+        return next(errorHandler(400, "Email already exists"));
+      }
+    }
+
+    // Verify department, batch, and section exist if provided
+    if (departmentId) {
+      const department = await Department.findById(departmentId);
+      if (!department) {
+        return next(errorHandler(404, "Department not found"));
+      }
+    }
+
+    if (batchId) {
+      const batch = await Batch.findById(batchId);
+      if (!batch) {
+        return next(errorHandler(404, "Batch not found"));
+      }
+    }
+
+    if (sectionId) {
+      const section = await Section.findById(sectionId);
+      if (!section) {
+        return next(errorHandler(404, "Section not found"));
+      }
+    }
+
+    // Verify mentor if provided
+    if (mentorId) {
+      const mentor = await Staff.findById(mentorId);
+      if (!mentor || !mentor.isMentor) {
+        return next(errorHandler(404, "Mentor not found or invalid"));
+      }
+    }
+
+    // Update student fields
+    const updateFields = {};
+    if (roll_no) updateFields.roll_no = roll_no.trim();
+    if (register_no) updateFields.register_no = register_no.trim();
+    if (name) updateFields.name = name.trim();
+    if (email) updateFields.email = email.trim();
+    if (phone) updateFields.phone = phone.trim();
+    if (parent_phone !== undefined)
+      updateFields.parent_phone = parent_phone?.trim() || "";
+    if (departmentId) updateFields.departmentId = departmentId;
+    if (batchId) updateFields.batchId = batchId;
+    if (sectionId) updateFields.sectionId = sectionId;
+    if (section_name) updateFields.section_name = section_name.trim();
+    if (mentorId !== undefined) updateFields.mentorId = mentorId || null;
+    if (status) updateFields.status = status;
+
+    const updatedStudent = await Student.findByIdAndUpdate(
+      studentId,
+      { $set: updateFields },
+      { new: true }
+    )
+      .populate("departmentId", "dept_name dept_acronym")
+      .populate("batchId", "batch_name")
+      .populate("sectionId", "section_name")
+      .populate("mentorId", "staff_name staff_id")
+      .select("-password");
+
+    res.status(200).json({
+      success: true,
+      message: "Student updated successfully",
+      student: updatedStudent,
+    });
+  } catch (error) {
+    console.error("Error updating student:", error);
+    if (error.code === 11000) {
+      const field = Object.keys(error.keyPattern)[0];
+      return next(errorHandler(400, `${field} already exists`));
+    }
+    next(error);
+  }
+};
+
+// Delete Student
+export const deleteStudent = async (req, res, next) => {
+  try {
+    const { studentId } = req.params;
+
+    if (!studentId) {
+      return next(errorHandler(400, "Student ID is required"));
+    }
+
+    const student = await Student.findById(studentId);
+    if (!student) {
+      return next(errorHandler(404, "Student not found"));
+    }
+
+    await Student.findByIdAndDelete(studentId);
+
+    res.status(200).json({
+      success: true,
+      message: "Student deleted successfully",
+    });
+  } catch (error) {
+    console.error("Error deleting student:", error);
     next(error);
   }
 };
