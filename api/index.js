@@ -4,6 +4,7 @@ import dotenv from "dotenv";
 import cookieParser from "cookie-parser";
 import path from "path";
 import cors from "cors";
+
 import authRoutes from "./routes/auth.route.js";
 import userRoutes from "./routes/user.route.js";
 import leaveRequestRoutes from "./routes/leave.route.js";
@@ -16,53 +17,105 @@ import cgpaRoutes from "./routes/cgpa.route.js";
 import notificationRoutes from "./routes/notification.route.js";
 import contactRoutes from "./routes/contact.route.js";
 import healthRoutes from "./routes/health.route.js";
+
+/* -------------------------------------------------------
+   ENVIRONMENT VARIABLES
+------------------------------------------------------- */
+
 dotenv.config();
 
-// MongoDB connection setup
-mongoose
-  .connect(process.env.MONGO, {
-    serverSelectionTimeoutMS: 30000, // 30 seconds
-    socketTimeoutMS: 45000, // 45 seconds
-  })
-  .then(() => {
-    console.log("DB ");
-  })
-  .catch((err) => {
-    console.log("DB ", err);
-  });
+/* -------------------------------------------------------
+   EXPRESS APPLICATION
+------------------------------------------------------- */
+
+const app = express();
 
 const __dirname = path.resolve();
-const app = express();
-app.use(cors());
+
+const PORT = process.env.PORT || 3000;
+
+/* -------------------------------------------------------
+   MONGOOSE CONFIGURATION
+------------------------------------------------------- */
+
+// Enable query logging only during development
+if (process.env.NODE_ENV !== "production") {
+  mongoose.set("debug", true);
+}
+
+/* -------------------------------------------------------
+   MIDDLEWARE
+------------------------------------------------------- */
+
+app.use(
+  cors({
+    origin: true,
+    credentials: true,
+  })
+);
+
 app.use(express.json());
+
 app.use(cookieParser());
 
-// Routes
+/* -------------------------------------------------------
+   API ROUTES
+------------------------------------------------------- */
+
 app.use("/api/health", healthRoutes);
+
 app.use("/api/cgpa", cgpaRoutes);
+
 app.use("/api/auth", authRoutes);
+
 app.use("/api/user", userRoutes);
+
 app.use("/api", leaveRequestRoutes);
+
 app.use("/api", odRequestRoutes);
+
 app.use("/api", departmentRoutes);
+
 app.use("/api/defaulter", defaulterRoutes);
+
 app.use("/api/data", dataRoutes);
+
 app.use("/api/fetch", fetchRoutes);
+
 app.use("/api/notification", notificationRoutes);
+
 app.use("/api/contact", contactRoutes);
 
-// Serve static files from React build (ensure 'client/dist' exists)
-app.use(express.static(path.join(__dirname, "client", "dist")));
+/* -------------------------------------------------------
+   SERVE REACT FRONTEND
+------------------------------------------------------- */
 
-// Fallback to index.html for other routes (SPA behavior)
+const clientDistPath = path.join(__dirname, "client", "dist");
+
+app.use(express.static(clientDistPath));
+
+/* -------------------------------------------------------
+   REACT SPA FALLBACK
+------------------------------------------------------- */
+
+// Any request that is not handled by the API routes above
+// will return React's index.html
+
 app.get("*", (req, res) => {
-  res.sendFile(path.join(__dirname, "client", "dist", "index.html"));
+  res.sendFile(path.join(clientDistPath, "index.html"));
 });
 
-// Global error handling
+/* -------------------------------------------------------
+   GLOBAL ERROR HANDLER
+------------------------------------------------------- */
+
 app.use((err, req, res, next) => {
+  console.error("Application Error:", err);
+
   const statusCode = err.statusCode || 500;
+
   const message = err.message || "Internal Server Error";
+
   res.status(statusCode).json({
     success: false,
     statusCode,
@@ -70,8 +123,37 @@ app.use((err, req, res, next) => {
   });
 });
 
-const port = process.env.PORT || 3000;
+/* -------------------------------------------------------
+   DATABASE CONNECTION AND SERVER STARTUP
+------------------------------------------------------- */
 
-app.listen(port, () => {
-  console.log(`VCET on port ${port}`);
-});
+const startServer = async () => {
+  try {
+    if (!process.env.MONGO) {
+      throw new Error(
+        "MONGO environment variable is missing. Please configure the MongoDB Atlas connection string."
+      );
+    }
+
+    await mongoose.connect(process.env.MONGO, {
+      serverSelectionTimeoutMS: 30000,
+      socketTimeoutMS: 45000,
+    });
+
+    console.log("MongoDB connected successfully");
+
+    app.listen(PORT, () => {
+      console.log(`VCET LMS running on port ${PORT}`);
+    });
+  } catch (error) {
+    console.error("MongoDB connection failed:", error.message);
+
+    process.exit(1);
+  }
+};
+
+/* -------------------------------------------------------
+   START APPLICATION
+------------------------------------------------------- */
+
+startServer();
